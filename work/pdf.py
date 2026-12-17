@@ -29,9 +29,9 @@ S+=[Spacer(1,6*mm),Paragraph('Daffodil International University',ctr('u',fontSiz
  Paragraph('CarryBee Express Ltd.<br/>Data Analyst Technical Assessment',ctr('t',fontSize=22,leading=28,fontName='Helvetica-Bold')),Spacer(1,3*mm),
  Paragraph('Task 1: SQL Assessment (Q1–Q6) &nbsp;|&nbsp; Task 2: Operations Dashboard',ctr('s',fontSize=11,leading=15)),Spacer(1,10*mm),
  kv([['Course Code','Course Title'],['______________','______________________________'],['Semester','Section'],['______________','______________']],[W*.45,W*.55]) if False else
- kv([['Course Code: ____________','Course Title: ______________________'],['Semester: ____________','Section: ____________']],[W*.4,W*.6],hdr=False),Spacer(1,6*mm),
- kv([['Submitted To',''],['Teacher Name: ______________________________',''],['Designation: ______________________________','']],[W*.7,W*.3]) if False else
- kv([['Submitted To'],['Teacher Name: ______________________________'],['Designation: ______________________________']],[W]),Spacer(1,6*mm),
+ kv([['Course Code: CSE438','Course Title: Business Intelligence'],['Semester: ____________','Section: ____________']],[W*.4,W*.6],hdr=False),Spacer(1,6*mm),
+ kv([['Submitted To',''],['Teacher Name: Md Hefzul Hossain Papon',''],['Designation: Lecturer, Department of Computer Science &amp; Engineering, Daffodil International University','']],[W*.7,W*.3]) if False else
+ kv([['Submitted To'],['Teacher Name: Md Hefzul Hossain Papon'],['Designation: Lecturer, Department of Computer Science &amp; Engineering, Daffodil International University']],[W]),Spacer(1,6*mm),
  kv([['SL','Student ID','Name'],['1','0242310005101419','MD. Mahmudur Rahman Supto'],['2','0242310005101627','Ayrin Akter Mitu'],['3','0242310005101465','Tasnia Ahmed Era']],[W*.1,W*.35,W*.55]),Spacer(1,8*mm),
  Paragraph('Submission date: ____________________<br/>Live dashboard: https://mahmudscode.github.io/BI_ASSINGMENT/<br/>Source code: https://github.com/mahmudscode/BI_ASSINGMENT',ctr('x',fontSize=9,leading=14,textColor=colors.grey)),PageBreak(),
  Paragraph('Contents',H1),Paragraph('1. Problem Statement and Method<br/>2. Task 1 — SQL Assessment: Q1 Delivery success and SLA breach; Q2 Repeat customers; Q3 City mismatch; Q4 Top delivery men; Q5 Tenure and return ratio; Q6 City change cases<br/>3. Task 2 — Operations Dashboard (live link, screenshots)<br/>4. Findings and Recommendations<br/><br/><b>Data used:</b> orders (700), order_logs (4,052), delivery_men (48), customers (180). Environment: SQLite for SQL; HTML/CSS/JS for the dashboard.',B),PageBreak()]
