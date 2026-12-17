@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>CarryBee Operations Dashboard</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#eef1f5;color:#1f3a5f}
+header{background:#1f3a5f;color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:20px} select,button{padding:5px 8px;border-radius:4px;border:0;margin-left:6px}
+main{padding:16px 24px;display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:#fff;border-radius:8px;padding:14px;box-shadow:0 1px 3px #0002}
+.kpi b{font-size:28px;display:block}.kpi span{color:#8d99ae;font-size:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+h3{margin:0 0 10px;font-size:14px}
+.bar{display:flex;align-items:center;font-size:12px;margin:3px 0}.bar .l{width:95px}.bar .t{flex:1;background:#eef1f5;height:14px;border-radius:3px;overflow:hidden}.bar .f{height:100%}.bar .v{width:90px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:12px}th{background:#1f3a5f;color:#fff;padding:4px;cursor:pointer;text-align:left}td{padding:3px 4px;border-bottom:1px solid #eee}
+.red{color:#e76f51;font-weight:600}.scroll{max-height:380px;overflow:auto}
+</style></head><body>
+<header><h1>CarryBee Operations Dashboard</h1><div>
+Pickup city <select id="fp"></select> Delivery city <select id="fd"></select> Status <select id="fs"></select> <button onclick="reset()">Reset</button></div></header>
+<main><div class="kpis" id="kpis"></div>
+<div class="row"><div class="card"><h3>Status mix</h3><div id="mix"></div></div>
+<div class="card"><h3>SLA breach rate by segment</h3><div id="seg"></div><h3 style="margin-top:14px">Daily closed orders</h3><div id="daily"></div></div></div>
+<div class="row"><div class="card"><h3>Delivery city: success rate (click bar to filter)</h3><div id="city"></div></div>
+<div class="card"><h3>Delivery city scorecard</h3><div class="scroll" id="ct"></div></div></div>
+<div class="card"><h3>Delivery man performance (click header to sort; <span class="red">red</span> = tenure &gt;30d &amp; return &gt;20%)</h3><div class="scroll" id="dmt"></div></div></main>
+<script>
+const O=__ORDERS__.map(r=>({...r,pt:new Date(r.p.replace(' ','T')),dt:new Date(r.d.replace(' ','T'))}));
+const M=__MEN__;const MAXD=new Date(Math.max(...O.map(r=>r.dt)));
+O.forEach(r=>{r.age=(r.dt-r.pt)/36e5;r.br=r.age>(r.pc===r.dc?24:48)});
+const uniq=k=>[...new Set(O.map(r=>r[k]))].sort();
+function fill(id,a){const s=document.getElementById(id);s.innerHTML='<option value="">All</option>'+a.map(x=>`<option>${x}</option>`).join('');s.onchange=draw}
+fill('fp',uniq('pc'));fill('fd',uniq('dc'));fill('fs',uniq('st'));
+function reset(){['fp','fd','fs'].forEach(i=>document.getElementById(i).value='');draw()}
+const pct=x=>(100*x).toFixed(1)+'%';let sortK='n',sortD=-1;
+function bars(el,rows,color,onclick){document.getElementById(el).innerHTML=rows.map(r=>`<div class="bar" ${onclick?`style="cursor:pointer" onclick="${onclick}('${r.l}')"`:''}><div class="l">${r.l}</div><div class="t"><div class="f" style="width:${Math.min(100,r.w)}%;background:${r.c||color}"></div></div><div class="v">${r.v}</div></div>`).join('')}
+function draw(){
+ const g=id=>document.getElementById(id).value;
+ const D=O.filter(r=>(!g('fp')||r.pc==g('fp'))&&(!g('fd')||r.dc==g('fd'))&&(!g('fs')||r.st==g('fs')));
+ const n=D.length||1,c=s=>D.filter(r=>r.st==s).length,br=D.filter(r=>r.br).length;
+ document.getElementById('kpis').innerHTML=[['Total orders',D.length],['Delivery success rate',pct(c('Delivery')/n)],['Return rate',pct(c('Return')/n)],['Lost rate',pct(c('Lost')/n)],['SLA breaches',br+' ('+pct(br/n)+')'],['Avg aging (hrs)',(D.reduce((a,r)=>a+r.age,0)/n).toFixed(1)]].map(k=>`<div class="card kpi"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
+ const col={Delivery:'#2a9d8f',Return:'#e9c46a',Lost:'#e76f51'};
+ bars('mix',['Delivery','Return','Lost'].map(s=>({l:s,w:100*c(s)/n,v:c(s)+' ('+pct(c(s)/n)+')',c:col[s]})));
+ const sg=[['Same-city (24h)',true],['Outside-city (48h)',false]].map(([l,f])=>{const x=D.filter(r=>(r.pc==r.dc)==f);const b=x.filter(r=>r.br).length;return{l:l.split(' ')[0],w:100*b/(x.length||1),v:b+'/'+x.length+' ('+pct(b/(x.length||1))+')',c:'#e76f51'}});bars('seg',sg);
+ const dd={};D.forEach(r=>{const k=r.d.slice(5,10);dd[k]=(dd[k]||0)+1});const ks=Object.keys(dd).sort(),mx=Math.max(1,...Object.values(dd));
+ document.getElementById('daily').innerHTML=`<svg viewBox="0 0 ${ks.length*8} 60" style="width:100%;height:90px">${ks.map((k,i)=>`<rect x="${i*8}" width="6" y="${60-55*dd[k]/mx}" height="${55*dd[k]/mx}" fill="#1f3a5f"><title>${k}: ${dd[k]}</title></rect>`).join('')}</svg>`;
+ const cs=uniq('dc').map(city=>{const x=D.filter(r=>r.dc==city),m=x.length||1,b=x.filter(r=>r.br).length;return{city,n:x.length,s:x.filter(r=>r.st=='Delivery').length/m,rt:x.filter(r=>r.st=='Return').length/m,lo:x.filter(r=>r.st=='Lost').length/m,b:b/m}}).filter(r=>r.n).sort((a,b)=>b.n-a.n);
+ bars('city',cs.map(r=>({l:r.city,w:100*r.s,v:pct(r.s)+' ('+r.n+')',c:r.s>=c('Delivery')/n?'#2a9d8f':'#e9c46a'})),'','pickCity');
+ document.getElementById('ct').innerHTML='<table><tr><th>City<th>Orders<th>Success<th>Return<th>Lost<th>SLA breach</tr>'+cs.map(r=>`<tr><td>${r.city}<td>${r.n}<td>${pct(r.s)}<td>${pct(r.rt)}<td>${pct(r.lo)}<td class="${r.b>.45?'red':''}">${pct(r.b)}</tr>`).join('')+'</table>';
+ const ms=M.map(m=>{const x=D.filter(r=>r.dm==m.id);return{...m,n:x.length,dl:x.filter(r=>r.st=='Delivery').length,rt:x.filter(r=>r.st=='Return').length,ten:Math.floor((MAXD-new Date(m.j.replace(' ','T')))/864e5)}}).filter(m=>m.n).map(m=>({...m,rr:m.rt/m.n,fl:m.ten>30&&m.rt/m.n>.2}));
+ ms.sort((a,b)=>sortD*((a[sortK]>b[sortK])-(a[sortK]<b[sortK])));
+ const th=(k,l)=>`<th onclick="sortK='${k}';sortD=-sortD;draw()">${l}`;
+ document.getElementById('dmt').innerHTML='<table><tr>'+th('id','ID')+th('name','Name')+th('wa','Area')+th('ten','Tenure d')+th('n','Orders')+th('dl','Delivered')+th('rt','Returned')+th('rr','Return ratio')+'</tr>'+ms.map(m=>`<tr><td>${m.id}<td>${m.name}<td>${m.wa}<td>${m.ten}<td>${m.n}<td>${m.dl}<td>${m.rt}<td class="${m.fl?'red':''}">${pct(m.rr)}</tr>`).join('')+'</table>';
+}
+function pickCity(c){document.getElementById('fd').value=c;draw()}
+draw();
+</script></body></html>
